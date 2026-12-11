@@ -34,6 +34,7 @@ useEffect(() => {
 
   const handleRegister = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setMessage("");
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
@@ -64,9 +65,13 @@ setUser(response.data.user);
         password: ""
       });
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Registration failed."
-      );
+      if (error.response?.status === 409) {
+        setMessage("An account with this email already exists. Please use a different email.");
+      } else if (!error.response) {
+        setMessage("Could not reach the server. Please check your connection and try again.");
+      } else {
+        setMessage(error.response.data?.message || "Registration failed.");
+      }
     } finally {
       setLoading(false);
     }
@@ -81,6 +86,7 @@ setUser(response.data.user);
 
   const handleSaveInterview = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setMessage("");
 
     if (!interview.question.trim()) {
@@ -108,9 +114,11 @@ setUser(response.data.user);
 
       await loadInterviews(user.id);
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Unable to save interview."
-      );
+      if (!error.response) {
+        setMessage("Could not reach the server. Please check your connection and try again.");
+      } else {
+        setMessage(error.response.data?.message || "Unable to save interview.");
+      }
     } finally {
       setLoading(false);
     }
