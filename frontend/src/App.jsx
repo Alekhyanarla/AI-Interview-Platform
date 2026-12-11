@@ -63,6 +63,7 @@ useEffect(() => {
   const handleAuthFailure = (error) => {
     if (error.response?.status === 401) {
       clearSession();
+      setAuthMode("login");
       setMessage("Your session has expired. Please log in again.");
       return true;
     }

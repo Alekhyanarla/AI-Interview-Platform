@@ -1,11 +1,12 @@
 const crypto = require("crypto");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
-const { signToken } = require("../middleware/auth");
+const { assertJwtConfig, signToken } = require("../middleware/auth");
 
 // Precomputed once so unknown-email logins spend the same bcrypt
 // time as wrong-password logins (no account-existence timing leak).
 const dummyHashPromise = bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+const BCRYPT_HASH_REGEX = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 
 const registerUser = async (req, res) => {
   try {
@@ -74,6 +75,8 @@ const registerUser = async (req, res) => {
       });
     }
 
+    assertJwtConfig();
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
@@ -101,6 +104,14 @@ const registerUser = async (req, res) => {
       return res.status(409).json({
         success: false,
         message: "Email already registered"
+      });
+    }
+
+    if (error.name === "ConfigurationError") {
+      console.error("Registration failed:", error.name, error.code);
+      return res.status(503).json({
+        success: false,
+        message: "Service unavailable"
       });
     }
 
@@ -143,8 +154,17 @@ const loginUser = async (req, res) => {
 
     const user = await User.findOne({ email: normalizedEmail }).select("+password");
 
-    const hashToCompare = user ? user.password : await dummyHashPromise;
-    const passwordMatches = await bcrypt.compare(password, hashToCompare);
+    const storedHash =
+      user && typeof user.password === "string" && BCRYPT_HASH_REGEX.test(user.password)
+        ? user.password
+        : await dummyHashPromise;
+
+    let passwordMatches = false;
+    try {
+      passwordMatches = await bcrypt.compare(password, storedHash);
+    } catch {
+      passwordMatches = false;
+    }
 
     if (!user || !passwordMatches) {
       return res.status(401).json({
@@ -167,6 +187,13 @@ const loginUser = async (req, res) => {
     });
   } catch (error) {
     console.error("Login failed:", error.name, error.code);
+
+    if (error.name === "ConfigurationError") {
+      return res.status(503).json({
+        success: false,
+        message: "Service unavailable"
+      });
+    }
 
     res.status(500).json({
       success: false,

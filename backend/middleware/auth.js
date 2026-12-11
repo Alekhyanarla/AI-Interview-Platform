@@ -7,38 +7,36 @@ function getJwtSecret() {
   return secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
-function signToken(userId) {
-  const secret = getJwtSecret();
-  if (!secret) {
+function assertJwtConfig() {
+  if (!getJwtSecret()) {
     const err = new Error("JWT_SECRET is missing or too short");
     err.name = "ConfigurationError";
     throw err;
   }
+}
 
-  return jwt.sign({ sub: String(userId) }, secret, {
+function signToken(userId) {
+  assertJwtConfig();
+
+  return jwt.sign({ sub: String(userId) }, getJwtSecret(), {
     algorithm: "HS256",
     expiresIn: "1h"
   });
 }
 
 function verifyToken(token) {
-  const secret = getJwtSecret();
-  if (!secret) {
-    const err = new Error("JWT_SECRET is missing or too short");
-    err.name = "ConfigurationError";
-    throw err;
-  }
+  assertJwtConfig();
 
-  return jwt.verify(token, secret, { algorithms: ["HS256"] });
+  return jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
 }
 
 function protect(req, res, next) {
   const secret = getJwtSecret();
   if (!secret) {
     console.error("Authentication configuration error:", "ConfigurationError");
-    return res.status(500).json({
+    return res.status(503).json({
       success: false,
-      message: "Authentication is not configured"
+      message: "Service unavailable"
     });
   }
 
@@ -64,4 +62,4 @@ function protect(req, res, next) {
   }
 }
 
-module.exports = { signToken, verifyToken, protect };
+module.exports = { assertJwtConfig, signToken, verifyToken, protect };

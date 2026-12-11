@@ -2,6 +2,11 @@
 const Interview = require("../models/interview");
 
 const createInterview = async (req, res) => {
+  console.log("CREATE INTERVIEW CALLED", {
+    userId: req.userId,
+    body: req.body
+  });
+
   try {
     const { category, question, answer } = req.body;
 
@@ -47,7 +52,6 @@ const createInterview = async (req, res) => {
         message: "Answer must be 10000 characters or fewer"
       });
     }
-    // ─────────────────────────────────────────────────
 
     const interview = await Interview.create({
       userId: req.userId,
@@ -62,8 +66,6 @@ const createInterview = async (req, res) => {
       interview
     });
   } catch (error) {
-    // Unexpected error: log for operators (name/code only, never body content),
-    // but return only a generic message to the client.
     console.error("Interview save failed:", error.name, error.code);
 
     res.status(500).json({
@@ -84,8 +86,6 @@ const getInterviews = async (req, res) => {
       interviews
     });
   } catch (error) {
-    // Unexpected error: log for operators (name/code only, never request data),
-    // but return only a generic message to the client.
     console.error("Interview fetch failed:", error.name, error.code);
 
     res.status(500).json({
