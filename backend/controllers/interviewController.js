@@ -1,39 +1,29 @@
 
-const mongoose = require("mongoose");
 const Interview = require("../models/interview");
 
 const createInterview = async (req, res) => {
   try {
-    const { userId, category, question, answer } = req.body;
+    const { category, question, answer } = req.body;
 
     // ── Input validation ──────────────────────────────
     if (
-      typeof userId !== "string" ||
       typeof category !== "string" ||
       typeof question !== "string" ||
       (answer !== undefined && answer !== null && typeof answer !== "string")
     ) {
       return res.status(400).json({
         success: false,
-        message: "User ID, category, question, and answer must be strings"
+        message: "Category, question, and answer must be strings"
       });
     }
 
-    const trimmedUserId = userId.trim();
     const trimmedQuestion = question.trim();
     const trimmedAnswer = typeof answer === "string" ? answer.trim() : "";
 
-    if (!trimmedUserId || !trimmedQuestion) {
+    if (!trimmedQuestion) {
       return res.status(400).json({
         success: false,
-        message: "User ID and question are required"
-      });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(trimmedUserId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user ID"
+        message: "Question is required"
       });
     }
 
@@ -60,7 +50,7 @@ const createInterview = async (req, res) => {
     // ─────────────────────────────────────────────────
 
     const interview = await Interview.create({
-      userId: trimmedUserId,
+      userId: req.userId,
       category,
       question: trimmedQuestion,
       answer: trimmedAnswer
@@ -85,17 +75,8 @@ const createInterview = async (req, res) => {
 
 const getInterviews = async (req, res) => {
   try {
-    const userId = req.params.userId;
-
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user ID"
-      });
-    }
-
     const interviews = await Interview.find({
-      userId
+      userId: req.userId
     }).sort({ createdAt: -1 });
 
     res.status(200).json({

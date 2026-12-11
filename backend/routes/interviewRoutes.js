@@ -5,8 +5,9 @@ const {
   createInterview,
   getInterviews
 } = require("../controllers/interviewController");
+const { protect } = require("../middleware/auth");
 
-router.post("/", createInterview);
-router.get("/:userId", getInterviews);
+router.post("/", protect, createInterview);
+router.get("/", protect, getInterviews);
 
 module.exports = router;
